@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Radar Samolotów - autor Adam Bryks</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='72' text-anchor='middle' font-size='70'%3E%F0%9F%9B%A9%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#0b1410;color:#cfe;font-family:'Segoe UI',Arial,sans-serif;padding:12px}
+  .wrap{max-width:1100px;margin:0 auto}
+  h1{font-size:1.4em;color:#3f6;margin-bottom:4px}
+  .autor{font-size:.8em;color:#7a9;margin-bottom:10px}
+  .pasek{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+  .pasek button,.pasek select{background:#163;color:#dfe;border:1px solid #3a6;border-radius:8px;padding:7px 12px;font-size:.95em;cursor:pointer}
+  .pasek button:hover{background:#285}
+  #status{font-size:.85em;color:#9cb}
+  #status.blad{color:#f66}
+  .uklad{display:flex;flex-wrap:wrap;gap:12px}
+  #radar{background:#06100b;border:1px solid #2a5;border-radius:50%;width:100%;max-width:620px;aspect-ratio:1/1}
+  .lista{flex:1;min-width:280px;max-height:640px;overflow:auto}
+  table{width:100%;border-collapse:collapse;font-size:.85em}
+  th,td{padding:5px 6px;border-bottom:1px solid #1d3a2a;text-align:left}
+  th{color:#3f6;position:sticky;top:0;background:#0b1410}
+  tr:hover td{background:#123}
+  tr.wybrany td{background:#244}
+  .info{margin-top:8px;font-size:.9em;min-height:1.4em;color:#ffd}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🛩️ Radar Samolotów</h1>
+  <div class="autor">autor Adam Bryks 2026 · v1.00</div>
+
+  <div class="pasek">
+    Zasięg:
+    <select id="zasieg">
+      <option value="10">10 km</option>
+      <option value="25">25 km</option>
+      <option value="50">50 km</option>
+      <option value="100">100 km</option>
+      <option value="150">150 km</option>
+      <option value="250">250 km</option>
+    </select>
+    <button id="btnDom">🏠 Dom</button>
+    <button id="btnGps">📍 Moja pozycja</button>
+    <button id="btnTeraz">🔄 Odśwież</button>
+    <span id="status">Uruchamiam...</span>
+  </div>
+
+  <div class="uklad">
+    <canvas id="radar" width="800" height="800"></canvas>
+    <div class="lista">
+      <table>
+        <thead><tr><th>Lot</th><th>Typ</th><th>Wys. m</th><th>km/h</th><th>Odl. km</th></tr></thead>
+        <tbody id="tabela"></tbody>
+      </table>
+    </div>
+  </div>
+  <div class="info" id="info">Kliknij samolot na liście, żeby go podświetlić.</div>
+</div>
+
+<script>
+// ===== Radar Samolotów - autor Adam Bryks 2026 =====
+// Dane: api.adsb.lol (zapasowo opendata.adsb.fi). Wszystko liczy przegladarka - bez ESP.
+var DOM = { lat: 48.3483, lon: 8.0569 };       // Zell am Harmersbach
+var srodek = { lat: DOM.lat, lon: DOM.lon };
+var zasiegKm = 50;
+var samoloty = [];
+var wybrany = '';
+var timer = null;
+
+function czytajUstawienia() {
+  try {
+    var z = localStorage.getItem('radar_zasieg'); if (z) zasiegKm = parseInt(z, 10) || 50;
+  } catch (e) {}
+  document.getElementById('zasieg').value = String(zasiegKm);
+}
+function zapiszUstawienia() { try { localStorage.setItem('radar_zasieg', String(zasiegKm)); } catch (e) {} }
+
+function ustawStatus(t, blad) {
+  var s = document.getElementById('status');
+  s.textContent = t; s.className = blad ? 'blad' : '';
+}
+
+// --- pobieranie danych: najpierw adsb.lol, potem adsb.fi ---
+function adresy() {
+  var nm = Math.min(250, Math.ceil(zasiegKm / 1.852 * 1.1));
+  var la = srodek.lat.toFixed(4), lo = srodek.lon.toFixed(4);
+  return [
+    { nazwa: 'adsb.lol', url: 'https://api.adsb.lol/v2/point/' + la + '/' + lo + '/' + nm },
+    { nazwa: 'adsb.fi',  url: 'https://opendata.adsb.fi/api/v3/lat/' + la + '/lon/' + lo + '/dist/' + nm }
+  ];
+}
+
+function pobierz() {
+  var lista = adresy();
+  var bledy = [];
+  function proba(i) {
+    if (i >= lista.length) {
+      ustawStatus('❌ Brak danych: ' + bledy.join(' | '), true);
+      return;
+    }
+    fetch(lista[i].url, { cache: 'no-store' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (j) {
+        var ac = j.ac || j.aircraft || [];
+        przetworz(ac);
+        var godz = new Date().toLocaleTimeString('de-DE');
+        ustawStatus('✅ ' + samoloty.length + ' samolotów · źródło: ' + lista[i].nazwa + ' · ' + godz, false);
+      })
+      .catch(function (e) {
+        bledy.push(lista[i].nazwa + ': ' + (e.message === 'Failed to fetch' ? 'serwer nie wpuszcza przeglądarki (CORS) albo brak internetu' : e.message));
+        proba(i + 1);
+      });
+  }
+  proba(0);
+}
+
+function przetworz(ac) {
+  var cosLat = Math.cos(srodek.lat * Math.PI / 180);
+  var wynik = [];
+  for (var i = 0; i < ac.length; i++) {
+    var a = ac[i];
+    if (typeof a.lat !== 'number' || typeof a.lon !== 'number') continue;
+    var dx = (a.lon - srodek.lon) * 111.32 * cosLat;
+    var dy = (a.lat - srodek.lat) * 110.574;
+    var dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > zasiegKm) continue;
+    var ziemia = a.alt_baro === 'ground';
+    wynik.push({
+      hex: a.hex || '',
+      lot: ((a.flight || a.r || a.hex || '?') + '').trim(),
+      typ: a.t || '',
+      altM: ziemia ? 0 : (typeof a.alt_baro === 'number' ? Math.round(a.alt_baro * 0.3048) : null),
+      ziemia: ziemia,
+      kmh: typeof a.gs === 'number' ? Math.round(a.gs * 1.852) : null,
+      kurs: typeof a.track === 'number' ? a.track : 0,
+      dx: dx, dy: dy, dist: dist
+    });
+  }
+  wynik.sort(function (p, q) { return p.dist - q.dist; });
+  samoloty = wynik;
+  rysuj(); tabela();
+}
+
+// --- rysowanie radaru ---
+function kolorWys(m) {
+  if (m === null) return '#aaa';
+  if (m < 1000) return '#ff5';
+  if (m < 4000) return '#fa3';
+  if (m < 8000) return '#3df';
+  return '#c8f';
+}
+function rysuj() {
+  var c = document.getElementById('radar'), g = c.getContext('2d');
+  var W = c.width, R = W / 2 - 20, S = W / 2;
+  g.clearRect(0, 0, W, W);
+  g.strokeStyle = '#1e5a36'; g.fillStyle = '#5a9'; g.font = '20px Segoe UI'; g.lineWidth = 1.5;
+  for (var k = 1; k <= 4; k++) {
+    g.beginPath(); g.arc(S, S, R * k / 4, 0, Math.PI * 2); g.stroke();
+    g.fillText(Math.round(zasiegKm * k / 4) + ' km', S + 6, S - R * k / 4 + 22);
+  }
+  g.beginPath(); g.moveTo(S - R, S); g.lineTo(S + R, S); g.moveTo(S, S - R); g.lineTo(S, S + R); g.stroke();
+  g.fillText('N', S - 7, 18);
+  g.fillStyle = '#3f6'; g.beginPath(); g.arc(S, S, 6, 0, Math.PI * 2); g.fill();
+
+  for (var i = 0; i < samoloty.length; i++) {
+    var s = samoloty[i];
+    var x = S + s.dx / zasiegKm * R, y = S - s.dy / zasiegKm * R;
+    var kol = s.hex === wybrany ? '#fff' : kolorWys(s.altM);
+    g.save(); g.translate(x, y); g.rotate(s.kurs * Math.PI / 180);
+    g.fillStyle = kol;
+    g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill();
+    g.restore();
+    if (s.hex === wybrany || samoloty.length < 40) {
+      g.fillStyle = kol; g.font = '17px Segoe UI';
+      g.fillText(s.lot, x + 12, y - 6);
+    }
+  }
+}
+
+function tabela() {
+  var t = document.getElementById('tabela'), h = '';
+  for (var i = 0; i < samoloty.length; i++) {
+    var s = samoloty[i];
+    h += '<tr data-hex="' + s.hex + '"' + (s.hex === wybrany ? ' class="wybrany"' : '') + '>' +
+      '<td>' + s.lot + '</td><td>' + s.typ + '</td>' +
+      '<td>' + (s.ziemia ? 'ziemia' : (s.altM === null ? '-' : s.altM)) + '</td>' +
+      '<td>' + (s.kmh === null ? '-' : s.kmh) + '</td>' +
+      '<td>' + s.dist.toFixed(1) + '</td></tr>';
+  }
+  t.innerHTML = h;
+}
+
+document.getElementById('tabela').addEventListener('click', function (e) {
+  var tr = e.target.closest('tr'); if (!tr) return;
+  wybrany = tr.getAttribute('data-hex');
+  for (var i = 0; i < samoloty.length; i++) if (samoloty[i].hex === wybrany) {
+    var s = samoloty[i];
+    document.getElementById('info').textContent = '✈️ ' + s.lot + (s.typ ? ' · ' + s.typ : '') +
+      ' · ' + (s.ziemia ? 'na ziemi' : (s.altM === null ? '' : s.altM + ' m')) +
+      (s.kmh === null ? '' : ' · ' + s.kmh + ' km/h') + ' · kurs ' + Math.round(s.kurs) + '° · ' + s.dist.toFixed(1) + ' km';
+  }
+  rysuj(); tabela();
+});
+
+document.getElementById('zasieg').addEventListener('change', function () {
+  zasiegKm = parseInt(this.value, 10); zapiszUstawienia(); pobierz();
+});
+document.getElementById('btnTeraz').addEventListener('click', pobierz);
+document.getElementById('btnDom').addEventListener('click', function () {
+  srodek = { lat: DOM.lat, lon: DOM.lon }; pobierz();
+});
+document.getElementById('btnGps').addEventListener('click', function () {
+  if (!navigator.geolocation) { ustawStatus('Przeglądarka nie podaje pozycji', true); return; }
+  ustawStatus('Szukam pozycji...', false);
+  navigator.geolocation.getCurrentPosition(function (p) {
+    srodek = { lat: p.coords.latitude, lon: p.coords.longitude }; pobierz();
+  }, function () { ustawStatus('Brak zgody na pozycję albo brak GPS', true); });
+});
+
+czytajUstawienia();
+rysuj();
+pobierz();
+timer = setInterval(pobierz, 10000);   // co 10 sekund
+</script>
+</body>
+</html>
