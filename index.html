@@ -1,230 +1,352 @@
 <!DOCTYPE html>
 <html lang="pl">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Radar Samolotów - autor Adam Bryks</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='72' text-anchor='middle' font-size='70'%3E%F0%9F%9B%A9%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext x='50' y='72' text-anchor='middle' font-size='70'%3E%F0%9F%9B%A9%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0b1410">
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:#0b1410;color:#cfe;font-family:'Segoe UI',Arial,sans-serif;padding:12px}
-  .wrap{max-width:1100px;margin:0 auto}
-  h1{font-size:1.4em;color:#3f6;margin-bottom:4px}
-  .autor{font-size:.8em;color:#7a9;margin-bottom:10px}
-  .pasek{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-  .pasek button,.pasek select{background:#163;color:#dfe;border:1px solid #3a6;border-radius:8px;padding:7px 12px;font-size:.95em;cursor:pointer}
-  .pasek button:hover{background:#285}
-  #status{font-size:.85em;color:#9cb}
-  #status.blad{color:#f66}
-  .uklad{display:flex;flex-wrap:wrap;gap:12px}
-  #radar{background:#06100b;border:1px solid #2a5;border-radius:50%;width:100%;max-width:620px;aspect-ratio:1/1}
-  .lista{flex:1;min-width:280px;max-height:640px;overflow:auto}
-  table{width:100%;border-collapse:collapse;font-size:.85em}
-  th,td{padding:5px 6px;border-bottom:1px solid #1d3a2a;text-align:left}
-  th{color:#3f6;position:sticky;top:0;background:#0b1410}
-  tr:hover td{background:#123}
-  tr.wybrany td{background:#244}
-  .info{margin-top:8px;font-size:.9em;min-height:1.4em;color:#ffd}
+  :root{--bg:#0b1410;--pan:#122019;--ramka:#1f3a2c;--tekst:#e4f2ea;--szary:#86a394;--ziel:#2fd47a}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--tekst);font-family:"Segoe UI",Roboto,Arial,sans-serif}
+  header{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;padding:14px 18px 6px}
+  h1{margin:0;font-size:22px}h1 span{color:var(--ziel)}
+  header small{color:var(--szary)}
+  .uk{display:grid;grid-template-columns:minmax(300px,520px) 1fr;gap:18px;padding:8px 18px 20px}
+  @media(max-width:860px){.uk{grid-template-columns:1fr}}
+  .k{background:var(--pan);border:1px solid var(--ramka);border-radius:14px;padding:12px}
+  canvas{width:100%;aspect-ratio:1;display:block}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--ramka)}
+  th{color:var(--szary);font-weight:600;font-size:13px}
+  td a{color:#7cc8ff;text-decoration:none;font-weight:700}
+  .kr{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+  .gora{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
+  .gora a,.gora button{background:#1d3a2b;color:var(--tekst);border:1px solid var(--ramka);border-radius:9px;padding:7px 12px;text-decoration:none;font-size:14px;cursor:pointer}
+  #stan{color:var(--szary);font-size:13px}
+  footer{color:var(--szary);font-size:12px;padding:0 18px 18px}
+  tbody tr{cursor:pointer} tbody tr:hover{background:#18301f} tbody tr.wyb{background:#1f4a30}
+  #szcz{display:none;gap:16px;align-items:flex-start;background:#0e1a14;border:1px solid var(--ramka);border-radius:12px;padding:12px;margin-bottom:12px}
+  #szcz .fot{width:340px;max-width:45%;aspect-ratio:3/2;border-radius:9px;background:#08110c center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:var(--szary);font-size:13px;text-align:center;flex-shrink:0}
+  #szcz h2{margin:0 0 4px;font-size:22px;color:#7cc8ff} #szcz .op{color:var(--tekst);font-size:16px;margin-bottom:8px}
+  #szcz .dane{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;font-size:14px} #szcz .dane b{color:var(--szary);font-weight:600}
+  #szcz .autor{font-size:11px;color:var(--szary);margin-top:6px} #szcz .autor a{color:var(--szary)}
+  #szcz .przyc{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  #szcz .przyc a,#szcz .przyc button{background:#1d3a2b;color:var(--tekst);border:1px solid var(--ramka);border-radius:9px;padding:6px 11px;text-decoration:none;font-size:13px;cursor:pointer}
+  #wlasne{margin-top:8px;font-size:13px;color:var(--szary)} #wlasne button,#wlasne label.pr{background:#24402f;color:var(--tekst);border:1px solid var(--ramka);border-radius:8px;padding:5px 10px;font-size:13px;cursor:pointer;display:inline-block}
+  #wPanel{display:none;margin-top:8px;padding:8px;border:1px dashed var(--ramka);border-radius:9px} #wPanel label{margin-right:12px;cursor:pointer}
+  #mojeZdj summary{cursor:pointer;color:var(--tekst)} #mojeZdj .siatka{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px}
+  #mojeZdj .z{width:150px;font-size:12px} #mojeZdj .z img{width:150px;height:100px;object-fit:cover;border-radius:7px;display:block;margin-bottom:3px} #mojeZdj a{color:#7cc8ff}
+  @media(max-width:600px){#szcz{flex-direction:column}#szcz .fot{width:100%;max-width:100%}}
+</style>
+<style>
+  dialog{background:#122019;color:var(--tekst);border:1px solid var(--ramka);border-radius:14px;max-width:460px;width:92vw;padding:16px}
+  dialog::backdrop{background:#000a}
+  dialog h3{margin:0 0 10px} dialog label.t{display:block;font-size:13px;color:var(--szary);margin-top:10px}
+  dialog input[type=text],dialog select{width:100%;padding:8px;border-radius:8px;border:1px solid var(--ramka);background:#0b1410;color:var(--tekst);font-size:15px;margin-top:3px}
+  dialog .rz{display:flex;gap:8px} dialog .rz>*{flex:1}
+  dialog button{background:#1d3a2b;color:var(--tekst);border:1px solid var(--ramka);border-radius:9px;padding:8px 12px;font-size:14px;cursor:pointer}
+  dialog button.gl{background:#1f9a6a;border-color:#1f9a6a;font-weight:bold}
+  dialog small{color:var(--szary)} .przyciski{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
+  #polacz{display:none}
+  #wlasne,#mojeZdj{display:none!important}
+  #sTrasa{font-size:15px;margin:-4px 0 8px;color:#ffe08a}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>🛩️ Radar Samolotów</h1>
-  <div class="autor">autor Adam Bryks 2026 · v1.03</div>
-
-  <div class="pasek">
-    Zasięg:
-    <select id="zasieg">
-      <option value="10">10 km</option>
-      <option value="25">25 km</option>
-      <option value="50">50 km</option>
-      <option value="100">100 km</option>
-      <option value="150">150 km</option>
-      <option value="250">250 km</option>
-    </select>
-    <button id="btnDom">🏠 Dom</button>
-    <button id="btnGps">📍 Moja pozycja</button>
-    <button id="btnTeraz">🔄 Odśwież</button>
-    <span id="status">Uruchamiam...</span>
+<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.00</small></header>
+<div class="uk">
+  <div class="k"><canvas id="rad" width="800" height="800"></canvas></div>
+  <div class="k">
+    <div class="gora"><b id="ile">–</b><span id="stan"></span><span style="flex:1"></span><button id="obrBtn" onclick="przelaczObrot()"></button><button onclick="otworzUst()">⚙ Ustawienia</button></div>
+    <div id="szcz"><div class="fot" id="fot">ładuję zdjęcie…</div><div style="flex:1;min-width:0">
+      <h2 id="sLot"></h2><div class="op" id="sOp"></div><div id="sTrasa"></div><div class="dane" id="sDane"></div><div class="autor" id="sAutor"></div>
+      <div id="wlasne"><button onclick="pokazPanel()">📷 Wstaw własne zdjęcie</button> <button id="wUsun" style="display:none" onclick="usunWlasne()">🗑 Usuń moje zdjęcie</button>
+        <div id="wPanel"><label><input type="radio" name="wDla" value="sam" checked> tylko ten samolot</label><label><input type="radio" name="wDla" value="typ"> <span id="wTyp">wszystkie tego typu</span></label><br>
+          <label class="pr" style="margin-top:8px">📁 Wybierz zdjęcie… <input type="file" id="wPlik" accept="image/*" style="display:none" onchange="wyslijWlasne(this)"></label> <span id="wStan"></span></div></div>
+      <div class="przyc"><a id="sMapa" target="_blank" rel="noopener">🗺 Trasa na mapie (adsb.fi)</a><a id="sFr" target="_blank" rel="noopener">🛩 Flightradar24</a><button onclick="zamknij()">✕ Zamknij</button></div></div></div>
+    <table><thead><tr><th>Lot</th><th>Typ</th><th>Wysokość</th><th>Prędkość</th><th>Kurs</th><th>Odległość</th></tr></thead><tbody id="lista"></tbody></table>
   </div>
-
-  <div class="uklad">
-    <canvas id="radar" width="800" height="800"></canvas>
-    <div class="lista">
-      <table>
-        <thead><tr><th>Lot</th><th>Typ</th><th>Wys. m</th><th>km/h</th><th>Odl. km</th></tr></thead>
-        <tbody id="tabela"></tbody>
-      </table>
-    </div>
-  </div>
-  <div class="info" id="info">Kliknij samolot na liście, żeby go podświetlić.</div>
 </div>
+<footer><details id="mojeZdj"><summary>📷 Moje zdjęcia samolotów: <span id="mzIle">0</span> · <span id="mzGdzie">…</span></summary>
+<div class="siatka" id="mzLista"></div></details>
+Kolory: <span class="kr" style="background:#ff8c00"></span>poniżej 3000 m · <span class="kr" style="background:#ffe600"></span>3000–8000 m · <span class="kr" style="background:#50c8ff"></span>wyżej · <span class="kr" style="background:#999"></span>na ziemi. Kliknij samolot (w tabeli albo na radarze) = zdjęcie i szczegóły.
+Dane: airplanes.live / adsb.lol / adsb.fi (przez własnego pośrednika Cloudflare) · trasy: adsbdb.com · zdjęcia: planespotters.net · typy: hexdb.io</footer>
+
+<dialog id="ust">
+  <h3>⚙ Ustawienia radaru</h3>
+  <small>Ustawienia zapisują się w tej przeglądarce (osobno na laptopie i telefonie).</small>
+  <label class="t">Położenie (środek radaru)</label>
+  <div class="rz"><input type="text" id="uLat" placeholder="lat, np. 48.35" inputmode="decimal"><input type="text" id="uLon" placeholder="lon, np. 8.06" inputmode="decimal"></div>
+  <p><button onclick="zGps()">📍 Weź moją pozycję z GPS</button> <small id="gpsStan"></small></p>
+  <label class="t">Zasięg</label>
+  <select id="uZas"></select>
+  <label class="t">Kierunek ekranu (która strona świata jest u góry, gdy patrzysz na radar)</label>
+  <select id="uObr"></select>
+  <div class="przyciski"><button onclick="document.getElementById('ust').close()">Anuluj</button><button class="gl" onclick="zapiszUst()">Zapisz</button></div>
+</dialog>
 
 <script>
-// ===== Radar Samolotów - autor Adam Bryks 2026 =====
-// Dane przez wlasnego posrednika (Cloudflare Worker). Wszystko liczy przegladarka - bez ESP.
-var DOM = { lat: 48.3483, lon: 8.0569 };       // Zell am Harmersbach
-var POSREDNIK = 'https://radar-adam.adambryks7.workers.dev';   // Cloudflare Worker - pobiera dane z airplanes.live / adsb.lol / adsb.fi
-var srodek = { lat: DOM.lat, lon: DOM.lon };
-var zasiegKm = 50;
-var samoloty = [];
-var wybrany = '';
-var timer = null;
+const cv = document.getElementById('rad'), cx = cv.getContext('2d');
+let dane = null, czasDanych = 0, kat = 0, wybrany = '', pozycje = [];
+let fotoCache = {}, moje = new Set();
+const czysta = n => (n || '').toLowerCase().replace(/[^a-z0-9_]/g, '').slice(0, 20);
+const nazwaTyp = t => 't_' + czysta(t);
 
-function czytajUstawienia() {
+// ---------- ustawienia (zapisane w ESP32 - te same na wszystkich urzadzeniach) ----------
+const ZASIEGI = [10, 25, 50, 100, 150, 250];
+const KIER = ['N - północ (normalnie)', 'NNE', 'NE - północny wschód', 'ENE', 'E - wschód', 'ESE', 'SE - południowy wschód', 'SSE',
+              'S - południe', 'SSW', 'SW - południowy zachód', 'WSW', 'W - zachód', 'WNW', 'NW - północny zachód', 'NNW'];
+// v2.00 GitHub: dane przez wlasnego posrednika (Cloudflare Worker), ustawienia w przegladarce
+const POSREDNIK = 'https://radar-adam.adambryks7.workers.dev';
+let ust = { lat: 48.3483, lon: 8.0569, zas: 50, obr: 0 };   // domyslnie: Zell am Harmersbach
+try { const z = JSON.parse(localStorage.getItem('radarUst') || 'null'); if (z && z.lat) ust = z; } catch (e) {}
+let obracaj = true; try { obracaj = localStorage.getItem('radarObrot') !== 'nie'; } catch (e) {}
+function opisObrotu(){ document.getElementById('obrBtn').textContent = obracaj ? '🧭 Jak na biurku' : '🧭 Północ u góry'; }
+function przelaczObrot(){ obracaj = !obracaj; try { localStorage.setItem('radarObrot', obracaj ? 'tak' : 'nie'); } catch (e) {} opisObrotu(); }
+function otworzUst(){
+  document.getElementById('uLat').value = ust.lat ?? ''; document.getElementById('uLon').value = ust.lon ?? '';
+  document.getElementById('uZas').innerHTML = ZASIEGI.map(z => `<option value="${z}"${z == ust.zas ? ' selected' : ''}>${z} km</option>`).join('');
+  document.getElementById('uObr').innerHTML = KIER.map((k, i) => { const st = Math.floor(i * 22.5); return `<option value="${st}"${Math.abs(st - ust.obr) < 12 ? ' selected' : ''}>${k} (${st}°)</option>`; }).join('');
+  document.getElementById('gpsStan').textContent = '';
+  document.getElementById('ust').showModal();
+}
+async function zapiszUst(){
+  const la = parseFloat(document.getElementById('uLat').value.replace(',', '.')), lo = parseFloat(document.getElementById('uLon').value.replace(',', '.'));
+  const q = new URLSearchParams({ zas: document.getElementById('uZas').value, obr: document.getElementById('uObr').value });
+  if (la > -90 && la < 90 && lo > -180 && lo < 180 && la !== 0) { ust.lat = +la.toFixed(4); ust.lon = +lo.toFixed(4); }
+  ust.zas = parseInt(q.get('zas'), 10) || 50; ust.obr = parseInt(q.get('obr'), 10) || 0;
+  try { localStorage.setItem('radarUst', JSON.stringify(ust)); } catch (e) {}
+  document.getElementById('ust').close(); pobierz();
+}
+function gps(){ return new Promise((ok, zle) => { if (!navigator.geolocation) return zle(new Error('brak GPS'));
+  navigator.geolocation.getCurrentPosition(p => ok(p.coords), e => zle(e), { enableHighAccuracy: false, maximumAge: 60000, timeout: 15000 }); }); }
+async function zGps(){
+  const st = document.getElementById('gpsStan'); st.textContent = 'szukam…';
+  try { const c = await gps(); document.getElementById('uLat').value = c.latitude.toFixed(4); document.getElementById('uLon').value = c.longitude.toFixed(4); st.textContent = '✔'; }
+  catch (e) { st.textContent = '⚠ brak zgody na pozycję albo brak GPS - wpisz liczby ręcznie'; }
+}
+
+// ---------- moje zdjecia: karta SD w ESP32 ----------
+let wersjaZdj = Date.now(), kartaOk = true;
+async function listaZdj(){ const j = await (await fetch('/radar/api/zdjecia', { cache: 'no-store' })).json(); kartaOk = j.karta; return j.pliki.sort((a, b) => a.n.localeCompare(b.n)); }
+async function urlZdj(n){ return '/radar/zdj?n=' + n + '&v=' + wersjaZdj; }
+async function zapiszZdj(n, blob){
+  const fd = new FormData(); fd.append('plik', blob, n + '.jpg');
+  const r = await fetch('/radar/zdjecie?n=' + n, { method: 'POST', body: fd }); if (!r.ok) throw new Error(await r.text());
+}
+async function usunZdj(n){ try { await fetch('/radar/usun?n=' + n); } catch (e) {} }
+async function wczytajMoje(){
   try {
-    var z = localStorage.getItem('radar_zasieg'); if (z) zasiegKm = parseInt(z, 10) || 50;
+    const pl = await listaZdj(); moje = new Set(pl.map(p => p.n));
+    document.getElementById('mzIle').textContent = pl.length;
+    document.getElementById('mzGdzie').textContent = kartaOk ? '💾 na karcie SD' : '⚠ brak karty SD';
+    const html = [];
+    for (const p of pl) { const u = await urlZdj(p.n);
+      html.push(`<div class="z"><img src="${u}" loading="lazy">${p.n.startsWith('t_') ? 'typ ' + p.n.slice(2).toUpperCase() : p.n.toUpperCase()} · ${p.kb} KB<br><a href="${u}" download="z_${p.n}.jpg">pobierz</a> · <a href="#" onclick="usunPlik('${p.n}');return false">usuń</a></div>`); }
+    document.getElementById('mzLista').innerHTML = html.join('') || 'Jeszcze nie ma żadnych.';
   } catch (e) {}
-  document.getElementById('zasieg').value = String(zasiegKm);
 }
-function zapiszUstawienia() { try { localStorage.setItem('radar_zasieg', String(zasiegKm)); } catch (e) {} }
+function pokazPanel(){ const p = document.getElementById('wPanel'); p.style.display = p.style.display === 'block' ? 'none' : 'block'; }
+async function wyslijWlasne(inp){
+  const plik = inp.files[0]; inp.value = ''; if (!plik || !wybrany) return;
+  const s = dane.samoloty.find(x => x.hex === wybrany); if (!s) return;
+  const dla = document.querySelector('input[name=wDla]:checked').value;
+  const nazwa = dla === 'typ' && s.typ ? nazwaTyp(s.typ) : czysta(s.hex);
+  const st = document.getElementById('wStan'); st.textContent = 'zmniejszam…';
+  try {
+    const bmp = await createImageBitmap(plik); const sk = Math.min(1, 640 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * sk); c.height = Math.round(bmp.height * sk);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.8));
+    st.textContent = 'wysyłam ' + Math.round(blob.size / 1024) + ' KB…';
+    await zapiszZdj(nazwa, blob);
+    document.getElementById('wPanel').style.display = 'none';
+    odswiezZdjecia();
+  } catch (e) { st.textContent = '⚠ ' + (e.message || 'nie udało się'); }
+}
+async function usunPlik(n){ await usunZdj(n); odswiezZdjecia(); }
+function usunWlasne(){ const f = fotoCache[wybrany]; if (f && f.wlasne) usunPlik(f.wlasne); }
+async function odswiezZdjecia(){ wersjaZdj = Date.now(); fotoCache = {}; await wczytajMoje(); document.getElementById('fot').dataset.hex = ''; pokazSzczegoly(); }
 
-function ustawStatus(t, blad) {
-  var s = document.getElementById('status');
-  s.textContent = t; s.className = blad ? 'blad' : '';
+// pelne nazwy najczestszych typow (kod ICAO -> nazwa)
+const TYPY = {A318:'Airbus A318',A319:'Airbus A319',A320:'Airbus A320',A321:'Airbus A321',A19N:'Airbus A319neo',A20N:'Airbus A320neo',A21N:'Airbus A321neo',
+ A332:'Airbus A330-200',A333:'Airbus A330-300',A338:'Airbus A330-800neo',A339:'Airbus A330-900neo',A343:'Airbus A340-300',A346:'Airbus A340-600',A359:'Airbus A350-900',A35K:'Airbus A350-1000',A388:'Airbus A380',
+ BCS1:'Airbus A220-100',BCS3:'Airbus A220-300',B737:'Boeing 737-700',B738:'Boeing 737-800',B739:'Boeing 737-900',B38M:'Boeing 737 MAX 8',B39M:'Boeing 737 MAX 9',B752:'Boeing 757-200',B763:'Boeing 767-300',
+ B772:'Boeing 777-200',B77W:'Boeing 777-300ER',B77L:'Boeing 777-200LR',B788:'Boeing 787-8',B789:'Boeing 787-9',B78X:'Boeing 787-10',B744:'Boeing 747-400',B748:'Boeing 747-8',
+ E170:'Embraer 170',E175:'Embraer 175',E190:'Embraer 190',E195:'Embraer 195',E290:'Embraer E190-E2',E295:'Embraer E195-E2',CRJ7:'Bombardier CRJ700',CRJ9:'Bombardier CRJ900',CRJX:'Bombardier CRJ1000',
+ AT72:'ATR 72',AT75:'ATR 72-500',AT76:'ATR 72-600',AT45:'ATR 42-500',AT46:'ATR 42-600',DH8D:'De Havilland Dash 8-400',
+ BE9L:'Beechcraft King Air 90',BE20:'Beechcraft King Air 200',B190:'Beechcraft 1900',C172:'Cessna 172',C152:'Cessna 152',C182:'Cessna 182',C510:'Cessna Citation Mustang',C56X:'Cessna Citation Excel',C68A:'Cessna Citation Latitude',
+ PC12:'Pilatus PC-12',PC24:'Pilatus PC-24',SR22:'Cirrus SR22',S22T:'Cirrus SR22T',SR20:'Cirrus SR20',SF50:'Cirrus Vision Jet',C25A:'Cessna Citation CJ2',C25B:'Cessna Citation CJ3',C25C:'Cessna Citation CJ4',C525:'Cessna CitationJet',C208:'Cessna Caravan',L410:'Let L-410 Turbolet',P28A:'Piper PA-28',DA40:'Diamond DA40',DA42:'Diamond DA42',GLF6:'Gulfstream G650',CL35:'Bombardier Challenger 350',GL7T:'Bombardier Global 7500',
+ EC35:'Airbus H135 (śmigłowiec)',EC45:'Airbus H145 (śmigłowiec)',EC30:'Airbus H130 (śmigłowiec)',EC55:'Airbus H155 (śmigłowiec)',H160:'Airbus H160 (śmigłowiec)',A139:'AgustaWestland AW139 (śmigłowiec)',R44:'Robinson R44 (śmigłowiec)',R22:'Robinson R22 (śmigłowiec)',
+ A400:'Airbus A400M (wojskowy)',C130:'Lockheed C-130 Hercules',EUFI:'Eurofighter Typhoon',K35R:'Boeing KC-135',A310:'Airbus A310',MD11:'McDonnell Douglas MD-11'};
+// linie lotnicze (pierwsze 3 litery znaku lotu)
+const LINIE = {DLH:'Lufthansa',EWG:'Eurowings',CFG:'Condor',TUI:'TUIfly',RYR:'Ryanair',RUK:'Ryanair UK',MAY:'Malta Air (Ryanair)',WZZ:'Wizz Air',WMT:'Wizz Air Malta',EZY:'easyJet',EJU:'easyJet Europe',EZS:'easyJet Switzerland',
+ SWR:'Swiss',EDW:'Edelweiss',AUA:'Austrian',BAW:'British Airways',AFR:'Air France',KLM:'KLM',THY:'Turkish Airlines',PGT:'Pegasus',SXS:'SunExpress',LOT:'LOT Polskie Linie Lotnicze',ENT:'Enter Air',
+ UAE:'Emirates',QTR:'Qatar Airways',ETD:'Etihad',UAL:'United',DAL:'Delta',AAL:'American Airlines',ACA:'Air Canada',SAS:'SAS',FIN:'Finnair',IBE:'Iberia',VLG:'Vueling',TAP:'TAP Portugal',
+ ITY:'ITA Airways',AEE:'Aegean',BEL:'Brussels Airlines',CTN:'Croatia Airlines',ABR:'ASL Airlines',BCS:'DHL (EAT Leipzig)',DHK:'DHL',FDX:'FedEx',UPS:'UPS',GEC:'Lufthansa Cargo',CLH:'Lufthansa CityLine',
+ DLA:'Air Dolomiti',NJE:'NetJets',CHX:'Christoph (ratownictwo ADAC)',GAF:'Luftwaffe',MBU:'Marabu',HOP:'Air France Hop',TVS:'Smartwings',TVF:'Transavia France',TRA:'Transavia',BTI:'airBaltic',CAI:'Corendon',BPO:'Bundespolizei',CYP:'Cyprus Airways',HUM:'Polizei (śmigłowiec)',DRF:'DRF Luftrettung',AMB:'Ambulanz (lot sanitarny)',ADB:'ADAC Luftrettung',GAM:'Bundeswehr',LGL:'Luxair',WIF:'Widerøe',EIN:'Aer Lingus',NOZ:'Norwegian',ICE:'Icelandair',CSA:'Czech Airlines',ROT:'TAROM',BMS:'Blue Air',ELY:'El Al',MSR:'EgyptAir',RAM:'Royal Air Maroc',SVA:'Saudia',KAC:'Kuwait Airways',CPA:'Cathay Pacific',SIA:'Singapore Airlines',AIC:'Air India',CCA:'Air China',DHX:'DHL Aero Expreso',CLX:'Cargolux'};
+
+const nazwaTypu = (t, s) => TYPY[t] ? TYPY[t] + ' (' + t + ')' : s && s.nazwaDb ? s.nazwaDb + (t ? ' (' + t + ')' : '') : (t || 'typ nieznany');
+// v2.1: gdy dane z radaru nie maja typu albo rejestracji - pytamy baze hexdb.io po numerze nadajnika
+const hexInfo = {};
+const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function scal(s){ const i = hexInfo[czysta(s.hex)]; if (i && i.dane){ const d = i.dane;
+  if (!s.typ && d.typ) s.typ = d.typ; if (!s.rej && d.rej) s.rej = d.rej; if (d.nazwa) s.nazwaDb = d.nazwa; if (d.wl) s.wl = d.wl; } }
+function uzupelnij(s){
+  const h = czysta(s.hex);
+  if (!hexInfo[h]) hexInfo[h] = { p: (async () => {
+    try { const r = await fetch('https://hexdb.io/api/v2/aircraft/' + h); if (!r.ok) return;
+      const j = await r.json();
+      hexInfo[h].dane = { typ: j.icao_type_code || '', rej: j.registration || '', nazwa: [j.manufacturer, j.type].filter(Boolean).join(' '), wl: j.registered_owner || '' };
+    } catch (e) {} })() };
+  return hexInfo[h].p.then(() => scal(s));
 }
 
-// --- pobieranie danych: najpierw adsb.lol, potem adsb.fi ---
-function adresy() {
-  var nm = Math.min(250, Math.ceil(zasiegKm / 1.852 * 1.1));
-  var la = srodek.lat.toFixed(4), lo = srodek.lon.toFixed(4);
-  return [
-    { nazwa: 'pośrednik Cloudflare', url: POSREDNIK + '/point/' + la + '/' + lo + '/' + nm }
-  ];
+const linia = l => LINIE[(l || '').slice(0, 3)] || '';
+// v2.00: skad - dokad (przez posrednika: adsbdb.com, zapasowo adsb.lol)
+const trasy = {};
+const lotnisko = a => a ? (a.miasto || a.nazwa || '') + (a.kod ? ' (' + a.kod + ')' : '') + (a.kraj ? ', ' + a.kraj : '') : '?';
+function trasa(s){
+  const cs = (s.lot || '').trim().toUpperCase();
+  if (!/^[A-Z]{3}[0-9][0-9A-Z]{0,4}$/.test(cs)) return Promise.resolve(null);   // tylko prawdziwe numery lotow (np. DLH123)
+  if (!trasy[cs]) trasy[cs] = fetch(POSREDNIK + '/trasa/' + cs + '?lat=' + s.lat + '&lon=' + s.lon)
+    .then(r => r.json()).then(j => j && j.skad ? j : null).catch(() => null);
+  return trasy[cs];
+}
+function wybierz(hex){ wybrany = hex; pokazSzczegoly(); }
+function zamknij(){ wybrany = ''; document.getElementById('szcz').style.display = 'none'; document.querySelectorAll('tbody tr').forEach(t => t.classList.remove('wyb')); }
+async function zdjecie(s){
+  if (fotoCache[s.hex] !== undefined) return fotoCache[s.hex];
+  fotoCache[s.hex] = null;
+  const n = czysta(s.hex);
+  if (moje.has(n)) return fotoCache[s.hex] = { src: await urlZdj(n), autor: 'moje', wlasne: n };
+  const proby = ['https://api.planespotters.net/pub/photos/hex/' + s.hex];
+  if (s.rej) proby.push('https://api.planespotters.net/pub/photos/reg/' + encodeURIComponent(s.rej));
+  for (const u of proby){
+    try { const r = await fetch(u); const j = await r.json();
+      if (j.photos && j.photos.length){ const f = j.photos[0]; fotoCache[s.hex] = { src: (f.thumbnail_large || f.thumbnail).src, link: f.link, autor: f.photographer }; break; }
+    } catch (e) {}
+  }
+  if (!fotoCache[s.hex] && s.typ && moje.has(nazwaTyp(s.typ))) fotoCache[s.hex] = { src: await urlZdj(nazwaTyp(s.typ)), autor: 'moje (typ ' + s.typ + ')', wlasne: nazwaTyp(s.typ) };
+  return fotoCache[s.hex];
+}
+async function pokazSzczegoly(){
+  if (!wybrany || !dane) return;
+  const s = dane.samoloty.find(x => x.hex === wybrany);
+  if (!s){ zamknij(); return; }
+  if (!s.typ || !s.rej) await uzupelnij(s);
+  if (wybrany !== s.hex) return;
+  const box = document.getElementById('szcz'); box.style.display = 'flex';
+  document.querySelectorAll('tbody tr').forEach(t => t.classList.toggle('wyb', t.dataset.hex === wybrany));
+  document.getElementById('sLot').textContent = s.lot;
+  document.getElementById('sOp').textContent = [linia(s.lot), nazwaTypu(s.typ, s)].filter(Boolean).join(' · ');
+  const st = document.getElementById('sTrasa');
+  if (st.dataset.hex !== s.hex){ st.dataset.hex = s.hex; st.textContent = 'szukam trasy…';
+    trasa(s).then(t => { if (wybrany !== s.hex) return;
+      st.textContent = t ? '🛫 ' + lotnisko(t.skad) + '  →  🛬 ' + lotnisko(t.dokad) : 'trasa nieznana (lot prywatny, wojskowy, ratunkowy albo brak w bazie)'; }); }
+  document.getElementById('sDane').innerHTML =
+    `<b>Rejestracja</b><span>${esc(s.rej || '–')}</span>${s.wl ? `<b>Właściciel</b><span>${esc(s.wl)}</span>` : ''}<b>Wysokość</b><span>${s.ziemia ? 'na ziemi' : s.alt.toLocaleString('pl') + ' m'}</span>` +
+    `<b>Prędkość</b><span>${s.kmh} km/h</span><b>Kurs</b><span>${s.kurs}° ${strona(s.kurs)}</span><b>Odległość</b><span>${s.km.toFixed(1).replace('.', ',')} km</span>`;
+  document.getElementById('sFr').href = 'https://www.flightradar24.com/' + encodeURIComponent(s.lot);
+  // mapa adsb.fi szuka po numerze nadajnika (hex) - pokazuje kazdy lot, takze policje, wojsko i smiglowce
+  document.getElementById('sMapa').href = 'https://globe.adsb.fi/?icao=' + encodeURIComponent(s.hex.replace('~', '')) + '&zoom=10';
+  const fot = document.getElementById('fot'), au = document.getElementById('sAutor');
+  document.getElementById('wTyp').textContent = s.typ ? 'wszystkie typu ' + s.typ : 'wszystkie tego typu';
+  if (fot.dataset.hex !== s.hex){
+    document.getElementById('wPanel').style.display = 'none'; document.getElementById('wStan').textContent = '';
+    fot.dataset.hex = s.hex; fot.style.backgroundImage = ''; fot.textContent = 'ładuję zdjęcie…'; au.textContent = '';
+    const f = await zdjecie(s);
+    if (wybrany !== s.hex) return;
+    if (f){ fot.style.backgroundImage = `url("${f.src}")`; fot.textContent = '';
+      au.innerHTML = f.wlasne ? `Zdjęcie: ${f.autor}` : `Zdjęcie: © ${f.autor} · <a href="${f.link}" target="_blank" rel="noopener">planespotters.net</a>`; }
+    else fot.textContent = 'brak zdjęcia - możesz wstawić własne 👇';
+    document.getElementById('wUsun').style.display = f && f.wlasne ? 'inline-block' : 'none';
+  }
 }
 
-function pobierz() {
-  var lista = adresy();
-  var bledy = [];
-  function proba(i) {
-    if (i >= lista.length) {
-      ustawStatus('❌ Brak danych: ' + bledy.join(' | '), true);
-      return;
+cv.addEventListener('click', e => {
+  const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * cv.width / r.width, y = (e.clientY - r.top) * cv.height / r.height;
+  let naj = null, nd = 40;
+  for (const p of pozycje){ const d = Math.hypot(p.x - x, p.y - y); if (d < nd){ nd = d; naj = p.hex; } }
+  if (naj) wybierz(naj);
+});
+cv.style.cursor = 'pointer';
+const kolor = s => s.ziemia ? '#999' : s.alt < 3000 ? '#ff8c00' : s.alt < 8000 ? '#ffe600' : '#50c8ff';
+const strona = k => ['N','NE','E','SE','S','SW','W','NW'][Math.round(k / 45) % 8];
+
+// ---------- dane z ESP32 ----------
+let pobieram = false;
+async function pobierz(){
+  if (pobieram || document.hidden) return; pobieram = true;
+  const stan = document.getElementById('stan');
+  try {
+    const nm = Math.min(250, Math.ceil(ust.zas / 1.852 * 1.1));
+    const r = await fetch(POSREDNIK + '/point/' + ust.lat.toFixed(4) + '/' + ust.lon.toFixed(4) + '/' + nm, { cache: 'no-store' });
+    const j = await r.json();
+    const cosL = Math.cos(ust.lat * Math.PI / 180), lista = [];
+    for (const a of (j.ac || j.aircraft || [])){
+      if (typeof a.lat !== 'number' || typeof a.lon !== 'number') continue;
+      const dx = (a.lon - ust.lon) * 111.32 * cosL, dy = (a.lat - ust.lat) * 110.574, km = Math.hypot(dx, dy);
+      if (km > ust.zas * 1.1) continue;
+      const ziemia = a.alt_baro === 'ground';
+      lista.push({ hex: a.hex || '', lot: ((a.flight || a.r || a.hex || '?') + '').trim(), typ: a.t || '', rej: a.r || '',
+        lat: a.lat, lon: a.lon, alt: ziemia ? 0 : Math.round((+a.alt_baro || 0) * 0.3048), ziemia,
+        kmh: Math.round((+a.gs || 0) * 1.852), kurs: Math.round(+a.track || 0), km });
     }
-    fetch(lista[i].url, { cache: 'no-store' })
-      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-      .then(function (j) {
-        var ac = j.ac || j.aircraft || [];
-        przetworz(ac);
-        var godz = new Date().toLocaleTimeString('de-DE');
-        if (j.blad) { ustawStatus('❌ ' + j.blad, true); return; }
-        ustawStatus('✅ ' + samoloty.length + ' samolotów · ' + godz, false);
-      })
-      .catch(function (e) {
-        bledy.push(lista[i].nazwa + ': ' + (e.message === 'Failed to fetch' ? 'serwer nie wpuszcza przeglądarki (CORS) albo brak internetu' : e.message));
-        proba(i + 1);
-      });
-  }
-  proba(0);
+    lista.sort((p, q) => p.km - q.km);
+    dane = { lat: ust.lat, lon: ust.lon, zasieg: ust.zas, obrot: ust.obr, samoloty: lista, wiek: 0, blad: j.blad || '' };
+    dane.samoloty.forEach(scal); czasDanych = performance.now();
+    document.getElementById('ile').textContent = dane.samoloty.length + ' samolotów';
+    stan.textContent = dane.blad ? '⚠ ' + dane.blad : 'zasięg ' + dane.zasieg + ' km · ' + new Date().toLocaleTimeString('de-DE');
+    document.getElementById('lista').innerHTML = dane.samoloty.map(s =>
+      `<tr data-hex="${s.hex}" onclick="wybierz('${s.hex}')"><td><span class="kr" style="background:${kolor(s)}"></span><a>${esc(s.lot)}</a></td>
+       <td title="${esc(nazwaTypu(s.typ, s))}">${esc(s.typ || '')}</td><td>${s.ziemia ? 'na ziemi' : s.alt.toLocaleString('pl') + ' m'}</td><td>${s.kmh} km/h</td><td>${s.kurs}° ${strona(s.kurs)}</td><td>${s.km.toFixed(1).replace('.', ',')} km</td></tr>`).join('');
+    pokazSzczegoly();
+  } catch (e) { stan.textContent = '⚠ brak połączenia z pośrednikiem (internet?)'; }
+  finally { pobieram = false; }
 }
-
-function przetworz(ac) {
-  var cosLat = Math.cos(srodek.lat * Math.PI / 180);
-  var wynik = [];
-  for (var i = 0; i < ac.length; i++) {
-    var a = ac[i];
-    if (typeof a.lat !== 'number' || typeof a.lon !== 'number') continue;
-    var dx = (a.lon - srodek.lon) * 111.32 * cosLat;
-    var dy = (a.lat - srodek.lat) * 110.574;
-    var dist = Math.sqrt(dx * dx + dy * dy);
-    if (dist > zasiegKm) continue;
-    var ziemia = a.alt_baro === 'ground';
-    wynik.push({
-      hex: a.hex || '',
-      lot: ((a.flight || a.r || a.hex || '?') + '').trim(),
-      typ: a.t || '',
-      altM: ziemia ? 0 : (typeof a.alt_baro === 'number' ? Math.round(a.alt_baro * 0.3048) : null),
-      ziemia: ziemia,
-      kmh: typeof a.gs === 'number' ? Math.round(a.gs * 1.852) : null,
-      kurs: typeof a.track === 'number' ? a.track : 0,
-      dx: dx, dy: dy, dist: dist
-    });
-  }
-  wynik.sort(function (p, q) { return p.dist - q.dist; });
-  samoloty = wynik;
-  rysuj(); tabela();
-}
-
-// --- rysowanie radaru ---
-function kolorWys(m) {
-  if (m === null) return '#aaa';
-  if (m < 1000) return '#ff5';
-  if (m < 4000) return '#fa3';
-  if (m < 8000) return '#3df';
-  return '#c8f';
-}
-function rysuj() {
-  var c = document.getElementById('radar'), g = c.getContext('2d');
-  var W = c.width, R = W / 2 - 20, S = W / 2;
-  g.clearRect(0, 0, W, W);
-  g.strokeStyle = '#1e5a36'; g.fillStyle = '#5a9'; g.font = '20px Segoe UI'; g.lineWidth = 1.5;
-  for (var k = 1; k <= 4; k++) {
-    g.beginPath(); g.arc(S, S, R * k / 4, 0, Math.PI * 2); g.stroke();
-    g.fillText(Math.round(zasiegKm * k / 4) + ' km', S + 6, S - R * k / 4 + 22);
-  }
-  g.beginPath(); g.moveTo(S - R, S); g.lineTo(S + R, S); g.moveTo(S, S - R); g.lineTo(S, S + R); g.stroke();
-  g.fillText('N', S - 7, 18);
-  g.fillStyle = '#3f6'; g.beginPath(); g.arc(S, S, 6, 0, Math.PI * 2); g.fill();
-
-  for (var i = 0; i < samoloty.length; i++) {
-    var s = samoloty[i];
-    var x = S + s.dx / zasiegKm * R, y = S - s.dy / zasiegKm * R;
-    var kol = s.hex === wybrany ? '#fff' : kolorWys(s.altM);
-    g.save(); g.translate(x, y); g.rotate(s.kurs * Math.PI / 180);
-    g.fillStyle = kol;
-    g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fill();
-    g.restore();
-    if (s.hex === wybrany || samoloty.length < 40) {
-      g.fillStyle = kol; g.font = '17px Segoe UI';
-      g.fillText(s.lot, x + 12, y - 6);
+function rysuj(){
+  const W = cv.width, C = W / 2, R = W / 2 - 14;
+  cx.fillStyle = '#04100a'; cx.fillRect(0, 0, W, W);
+  // smuga
+  for (let i = 30; i >= 0; i--){ const a1 = (kat - i * 1.5) * Math.PI / 180 - Math.PI / 2, a2 = a1 - 1.6 * Math.PI / 180;
+    cx.fillStyle = `rgba(30,220,110,${0.22 * (1 - i / 31)})`; cx.beginPath(); cx.moveTo(C, C); cx.arc(C, C, R, a2, a1); cx.closePath(); cx.fill(); }
+  cx.strokeStyle = '#1d6b3f'; cx.lineWidth = 2;
+  for (let i = 1; i <= 3; i++){ cx.beginPath(); cx.arc(C, C, R * i / 3, 0, 7); cx.stroke(); }
+  cx.beginPath(); cx.moveTo(C - R, C); cx.lineTo(C + R, C); cx.moveTo(C, C - R); cx.lineTo(C, C + R); cx.stroke();
+  const a = kat * Math.PI / 180 - Math.PI / 2; cx.strokeStyle = '#8affb8'; cx.lineWidth = 3; cx.beginPath(); cx.moveTo(C, C); cx.lineTo(C + R * Math.cos(a), C + R * Math.sin(a)); cx.stroke();
+  const ob = (obracaj && dane && dane.obrot ? dane.obrot : 0) * Math.PI / 180, co = Math.cos(ob), so = Math.sin(ob);
+  cx.font = 'bold 22px Segoe UI, Arial'; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  ['N', 'E', 'S', 'W'].forEach((t, i) => { const b = i * Math.PI / 2 - ob; cx.fillStyle = i ? '#2a8a55' : '#ff5a5a';
+    cx.fillText(t, C + (R - 16) * Math.sin(b), C - (R - 16) * Math.cos(b)); });
+  cx.textBaseline = 'alphabetic';
+  if (dane){
+    cx.font = '18px Segoe UI, Arial'; cx.textAlign = 'left';
+    for (let i = 1; i <= 3; i++) cx.fillText(Math.round(dane.zasieg * i / 3) + ' km', C + 6, C - R * i / 3 + 22);
+    pozycje = [];
+    const sk = R / dane.zasieg, dt = Math.min(performance.now() - czasDanych, 60000) / 3600000, cosL = Math.cos(dane.lat * Math.PI / 180);
+    for (const s of dane.samoloty){
+      const k0 = s.kurs * Math.PI / 180, d = s.ziemia ? 0 : s.kmh * dt;
+      const x0 = (s.lon - dane.lon) * 111.32 * cosL + d * Math.sin(k0), y0 = (s.lat - dane.lat) * 110.574 + d * Math.cos(k0);
+      const x = x0 * co - y0 * so, y = y0 * co + x0 * so, kr = k0 - ob;
+      const px = C + x * sk, py = C - y * sk; if (Math.hypot(px - C, py - C) > R - 4) continue;
+      pozycje.push({ x: px, y: py, hex: s.hex });
+      if (s.hex === wybrany){ cx.strokeStyle = '#fff'; cx.lineWidth = 2; cx.beginPath(); cx.arc(px, py, 20, 0, 7); cx.stroke(); }
+      cx.save(); cx.translate(px, py); cx.rotate(kr); cx.fillStyle = kolor(s);
+      cx.beginPath(); cx.moveTo(0, -14); cx.lineTo(8, 9); cx.lineTo(0, 4); cx.lineTo(-8, 9); cx.closePath(); cx.fill(); cx.restore();
+      cx.fillStyle = kolor(s); cx.font = 'bold 17px Segoe UI, Arial'; cx.fillText(s.lot, px + 12, py + 6);
+      cx.fillStyle = '#9fb7aa'; cx.font = '14px Segoe UI, Arial'; cx.fillText(s.ziemia ? 'ziemia' : Math.round(s.alt / 100) / 10 + ' km', px + 12, py + 22);
     }
   }
+  cx.fillStyle = '#fff'; cx.fillRect(C - 7, C - 1.5, 14, 3); cx.fillRect(C - 1.5, C - 7, 3, 14);
+  kat = (kat + 1.5) % 360; requestAnimationFrame(rysuj);
 }
 
-function tabela() {
-  var t = document.getElementById('tabela'), h = '';
-  for (var i = 0; i < samoloty.length; i++) {
-    var s = samoloty[i];
-    h += '<tr data-hex="' + s.hex + '"' + (s.hex === wybrany ? ' class="wybrany"' : '') + '>' +
-      '<td>' + s.lot + '</td><td>' + s.typ + '</td>' +
-      '<td>' + (s.ziemia ? 'ziemia' : (s.altM === null ? '-' : s.altM)) + '</td>' +
-      '<td>' + (s.kmh === null ? '-' : s.kmh) + '</td>' +
-      '<td>' + s.dist.toFixed(1) + '</td></tr>';
-  }
-  t.innerHTML = h;
-}
-
-document.getElementById('tabela').addEventListener('click', function (e) {
-  var tr = e.target.closest('tr'); if (!tr) return;
-  wybrany = tr.getAttribute('data-hex');
-  for (var i = 0; i < samoloty.length; i++) if (samoloty[i].hex === wybrany) {
-    var s = samoloty[i];
-    document.getElementById('info').textContent = '✈️ ' + s.lot + (s.typ ? ' · ' + s.typ : '') +
-      ' · ' + (s.ziemia ? 'na ziemi' : (s.altM === null ? '' : s.altM + ' m')) +
-      (s.kmh === null ? '' : ' · ' + s.kmh + ' km/h') + ' · kurs ' + Math.round(s.kurs) + '° · ' + s.dist.toFixed(1) + ' km';
-  }
-  rysuj(); tabela();
-});
-
-document.getElementById('zasieg').addEventListener('change', function () {
-  zasiegKm = parseInt(this.value, 10); zapiszUstawienia(); pobierz();
-});
-document.getElementById('btnTeraz').addEventListener('click', pobierz);
-document.getElementById('btnDom').addEventListener('click', function () {
-  srodek = { lat: DOM.lat, lon: DOM.lon }; pobierz();
-});
-document.getElementById('btnGps').addEventListener('click', function () {
-  if (!navigator.geolocation) { ustawStatus('Przeglądarka nie podaje pozycji', true); return; }
-  ustawStatus('Szukam pozycji...', false);
-  navigator.geolocation.getCurrentPosition(function (p) {
-    srodek = { lat: p.coords.latitude, lon: p.coords.longitude }; pobierz();
-  }, function () { ustawStatus('Brak zgody na pozycję albo brak GPS', true); });
-});
-
-czytajUstawienia();
-rysuj();
-pobierz();
-timer = setInterval(pobierz, 10000);   // co 10 sekund
+opisObrotu();
+pobierz(); setInterval(pobierz, 10000); rysuj();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) pobierz(); });
 </script>
 </body>
 </html>
