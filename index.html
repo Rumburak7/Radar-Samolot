@@ -52,14 +52,20 @@
   #polacz{display:none}
   #wlasne,#mojeZdj{display:none!important}
   #sTrasa{font-size:15px;margin:-4px 0 8px;color:#ffe08a}
+  #alarmPas{display:none;background:#5a1d12;border:1px solid #ff6a3d;color:#fff;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:15px;cursor:pointer}
+  #alarmPas b{color:#ffd27a}
+  #alarmLog{font-size:13px;max-height:180px;overflow:auto;margin-top:8px;color:var(--szary)} #alarmLog div{padding:2px 0;border-bottom:1px solid var(--ramka)}
+  dialog .ch{display:block;margin:6px 0;cursor:pointer} dialog .rz2{display:flex;gap:8px;align-items:center;margin:4px 0 0 24px;font-size:13px;color:var(--szary)}
+  dialog .rz2 input{width:80px;padding:5px;border-radius:7px;border:1px solid var(--ramka);background:#0b1410;color:var(--tekst)}
 </style>
 </head>
 <body>
-<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.00</small></header>
+<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.10</small></header>
 <div class="uk">
   <div class="k"><canvas id="rad" width="800" height="800"></canvas></div>
   <div class="k">
-    <div class="gora"><b id="ile">–</b><span id="stan"></span><span style="flex:1"></span><button id="obrBtn" onclick="przelaczObrot()"></button><button onclick="otworzUst()">⚙ Ustawienia</button></div>
+    <div class="gora"><b id="ile">–</b><span id="stan"></span><span style="flex:1"></span><button id="obrBtn" onclick="przelaczObrot()"></button><button onclick="otworzAlarm()">🔔 Alarm</button><button onclick="otworzUst()">⚙ Ustawienia</button></div>
+    <div id="alarmPas" onclick="kliknijAlarm()"></div>
     <div id="szcz"><div class="fot" id="fot">ładuję zdjęcie…</div><div style="flex:1;min-width:0">
       <h2 id="sLot"></h2><div class="op" id="sOp"></div><div id="sTrasa"></div><div class="dane" id="sDane"></div><div class="autor" id="sAutor"></div>
       <div id="wlasne"><button onclick="pokazPanel()">📷 Wstaw własne zdjęcie</button> <button id="wUsun" style="display:none" onclick="usunWlasne()">🗑 Usuń moje zdjęcie</button>
@@ -85,6 +91,25 @@ Dane: airplanes.live / adsb.lol / adsb.fi (przez własnego pośrednika Cloudflar
   <label class="t">Kierunek ekranu (która strona świata jest u góry, gdy patrzysz na radar)</label>
   <select id="uObr"></select>
   <div class="przyciski"><button onclick="document.getElementById('ust').close()">Anuluj</button><button class="gl" onclick="zapiszUst()">Zapisz</button></div>
+</dialog>
+
+<dialog id="alarmDlg">
+  <h3>🔔 Alarm na ciekawe samoloty</h3>
+  <small>Gdy radar jest otwarty, dźwięk + czerwony pasek (i powiadomienie, jeśli przeglądarka pozwoli). Każdy samolot alarmuje tylko raz na 30 minut.</small>
+  <label class="ch"><input type="checkbox" id="aWl"> <b>Alarm włączony</b></label>
+  <hr style="border-color:#1f3a2c">
+  <label class="ch"><input type="checkbox" id="aAwaria"> 🆘 Sytuacja awaryjna (kod 7700 / 7600 / 7500)</label>
+  <label class="ch"><input type="checkbox" id="aRatun"> 🚑 Ratunkowe i policja (Christoph, DRF, ADAC, Polizei…)</label>
+  <label class="ch"><input type="checkbox" id="aSmigl"> 🚁 Śmigłowce</label>
+  <label class="ch"><input type="checkbox" id="aWojsk"> 🪖 Wojskowe</label>
+  <label class="ch"><input type="checkbox" id="aDuze"> 🐋 Olbrzymy (A380, Boeing 747, Antonow, A400M…)</label>
+  <label class="ch"><input type="checkbox" id="aNisko"> ⬇ Nisko w pobliżu</label>
+  <div class="rz2">niżej niż <input type="text" id="aNiskoM" inputmode="numeric"> m i bliżej niż <input type="text" id="aNiskoKm" inputmode="numeric"> km</div>
+  <label class="ch"><input type="checkbox" id="aDzwiek"> 🔊 Dźwięk</label>
+  <p><button onclick="testAlarmu()">▶ Test dźwięku</button> <button onclick="zgodaPowiad()">📱 Zezwól na powiadomienia</button> <small id="aStan"></small></p>
+  <label class="t">Ostatnie alarmy</label>
+  <div id="alarmLog">jeszcze nie było</div>
+  <div class="przyciski"><button onclick="document.getElementById('alarmDlg').close()">Anuluj</button><button class="gl" onclick="zapiszAlarm()">Zapisz</button></div>
 </dialog>
 
 <script>
@@ -293,11 +318,13 @@ async function pobierz(){
       const ziemia = a.alt_baro === 'ground';
       lista.push({ hex: a.hex || '', lot: ((a.flight || a.r || a.hex || '?') + '').trim(), typ: a.t || '', rej: a.r || '',
         lat: a.lat, lon: a.lon, alt: ziemia ? 0 : Math.round((+a.alt_baro || 0) * 0.3048), ziemia,
-        kmh: Math.round((+a.gs || 0) * 1.852), kurs: Math.round(+a.track || 0), km });
+        kmh: Math.round((+a.gs || 0) * 1.852), kurs: Math.round(+a.track || 0), km,
+        kat: a.category || '', sq: a.squawk || '', wojsk: ((+a.dbFlags || 0) & 1) === 1 });
     }
     lista.sort((p, q) => p.km - q.km);
     dane = { lat: ust.lat, lon: ust.lon, zasieg: ust.zas, obrot: ust.obr, samoloty: lista, wiek: 0, blad: j.blad || '' };
     dane.samoloty.forEach(scal); czasDanych = performance.now();
+    sprawdzAlarmy(dane.samoloty);
     document.getElementById('ile').textContent = dane.samoloty.length + ' samolotów';
     stan.textContent = dane.blad ? '⚠ ' + dane.blad : 'zasięg ' + dane.zasieg + ' km · ' + new Date().toLocaleTimeString('de-DE');
     document.getElementById('lista').innerHTML = dane.samoloty.map(s =>
@@ -342,6 +369,83 @@ function rysuj(){
   }
   cx.fillStyle = '#fff'; cx.fillRect(C - 7, C - 1.5, 14, 3); cx.fillRect(C - 1.5, C - 7, 3, 14);
   kat = (kat + 1.5) % 360; requestAnimationFrame(rysuj);
+}
+
+// ================= v2.10: ALARM NA CIEKAWE SAMOLOTY =================
+let alarm = { wl: true, awaria: true, ratun: true, smigl: true, wojsk: true, duze: true, nisko: true, niskoM: 1000, niskoKm: 15, dzwiek: true };
+try { Object.assign(alarm, JSON.parse(localStorage.getItem('radarAlarm') || '{}')); } catch (e) {}
+const alarmCzas = {};           // hex -> kiedy ostatnio alarmowal
+let alarmLista = [], ostAlarmHex = '', audio = null;
+const OLBRZYMY = ['A388','B748','B744','B742','A124','A225','AN22','A400','C5M','C17','B77W','A35K','BLCF','A3ST','A337'];
+const RATUNEK = ['CHX','DRF','ADB','AMB','HUM','BPO','RSC','LIFE','HEMS'];
+const WOJSKO = ['GAF','GAM','RCH','NATO','RRR','FAF','CTM','IAM','BAF','SUI','HKY','CFC','PLF','DUKE','NAVY','ASCOT'];
+function powodAlarmu(s){
+  const lot = (s.lot || '').toUpperCase(), opis = TYPY[s.typ] || '';
+  if (alarm.awaria && ['7700','7600','7500'].includes(s.sq)) return '🆘 KOD ' + s.sq + (s.sq === '7700' ? ' (awaria!)' : s.sq === '7600' ? ' (brak łączności)' : ' (porwanie!)');
+  if (alarm.ratun && RATUNEK.some(p => lot.startsWith(p))) return '🚑 ratunkowy / policja';
+  if (alarm.wojsk && (s.wojsk || WOJSKO.some(p => lot.startsWith(p)) || /wojskow/.test(opis))) return '🪖 wojskowy';
+  if (alarm.smigl && (s.kat === 'A7' || /śmigłowiec/.test(opis))) return '🚁 śmigłowiec';
+  if (alarm.duze && OLBRZYMY.includes(s.typ)) return '🐋 olbrzym ' + (TYPY[s.typ] || s.typ);
+  if (alarm.nisko && !s.ziemia && s.alt > 0 && s.alt < alarm.niskoM && s.km < alarm.niskoKm) return '⬇ nisko: ' + s.alt + ' m, ' + s.km.toFixed(1).replace('.', ',') + ' km od środka';
+  return '';
+}
+function sprawdzAlarmy(lista){
+  if (!alarm.wl) return;
+  const teraz = Date.now();
+  for (const s of lista){
+    const pow = powodAlarmu(s); if (!pow) continue;
+    if (alarmCzas[s.hex] && teraz - alarmCzas[s.hex] < 30 * 60000) continue;
+    alarmCzas[s.hex] = teraz;
+    const godz = new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    const tekst = s.lot + (s.typ ? ' (' + s.typ + ')' : '') + ' – ' + pow;
+    alarmLista.unshift(godz + '  ' + tekst); alarmLista = alarmLista.slice(0, 30);
+    ostAlarmHex = s.hex;
+    const pas = document.getElementById('alarmPas');
+    pas.innerHTML = '🔔 <b>' + esc(s.lot) + '</b> ' + esc((s.typ ? '(' + s.typ + ') ' : '') + '– ' + pow) + ' · ' + godz + ' · <u>pokaż</u>';
+    pas.style.display = 'block';
+    if (alarm.dzwiek) pik();
+    try { if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } catch (e) {}
+    try { if ('Notification' in window && Notification.permission === 'granted') new Notification('🛩 Radar: ' + s.lot, { body: pow }); } catch (e) {}
+  }
+}
+function kliknijAlarm(){ if (ostAlarmHex) wybierz(ostAlarmHex); document.getElementById('alarmPas').style.display = 'none'; }
+function pik(){
+  try {
+    if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    [0, 0.25, 0.5].forEach((t, i) => {
+      const o = audio.createOscillator(), g = audio.createGain();
+      o.type = 'sine'; o.frequency.value = i === 2 ? 1320 : 880;
+      g.gain.setValueAtTime(0.0001, audio.currentTime + t);
+      g.gain.exponentialRampToValueAtTime(0.4, audio.currentTime + t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + t + 0.2);
+      o.connect(g); g.connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + 0.22);
+    });
+  } catch (e) {}
+}
+// przegladarka pozwala na dzwiek dopiero po pierwszym kliknieciu na stronie
+document.addEventListener('click', () => { try { if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)(); if (audio.state === 'suspended') audio.resume(); } catch (e) {} }, { once: true });
+function testAlarmu(){ pik(); document.getElementById('aStan').textContent = '🔊 słychać?'; }
+function zgodaPowiad(){
+  const st = document.getElementById('aStan');
+  if (!('Notification' in window)) { st.textContent = 'ta przeglądarka nie ma powiadomień'; return; }
+  Notification.requestPermission().then(w => { st.textContent = w === 'granted' ? '✔ powiadomienia włączone' : '✖ brak zgody'; });
+}
+const POLA_A = ['wl','awaria','ratun','smigl','wojsk','duze','nisko','dzwiek'];
+const ID_A = { wl:'aWl', awaria:'aAwaria', ratun:'aRatun', smigl:'aSmigl', wojsk:'aWojsk', duze:'aDuze', nisko:'aNisko', dzwiek:'aDzwiek' };
+function otworzAlarm(){
+  POLA_A.forEach(k => document.getElementById(ID_A[k]).checked = !!alarm[k]);
+  document.getElementById('aNiskoM').value = alarm.niskoM; document.getElementById('aNiskoKm').value = alarm.niskoKm;
+  document.getElementById('aStan').textContent = '';
+  document.getElementById('alarmLog').innerHTML = alarmLista.length ? alarmLista.map(t => '<div>' + esc(t) + '</div>').join('') : 'jeszcze nie było';
+  document.getElementById('alarmDlg').showModal();
+}
+function zapiszAlarm(){
+  POLA_A.forEach(k => alarm[k] = document.getElementById(ID_A[k]).checked);
+  alarm.niskoM = parseInt(document.getElementById('aNiskoM').value, 10) || 1000;
+  alarm.niskoKm = parseInt(document.getElementById('aNiskoKm').value, 10) || 15;
+  try { localStorage.setItem('radarAlarm', JSON.stringify(alarm)); } catch (e) {}
+  document.getElementById('alarmDlg').close();
 }
 
 opisObrotu();
