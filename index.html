@@ -30,7 +30,7 @@
 <body>
 <div class="wrap">
   <h1>🛩️ Radar Samolotów</h1>
-  <div class="autor">autor Adam Bryks 2026 · v1.01</div>
+  <div class="autor">autor Adam Bryks 2026 · v1.02</div>
 
   <div class="pasek">
     Zasięg:
@@ -62,8 +62,9 @@
 
 <script>
 // ===== Radar Samolotów - autor Adam Bryks 2026 =====
-// Dane: airplanes.live, zapasowo adsb.lol i adsb.fi. Wszystko liczy przegladarka - bez ESP.
+// Dane przez wlasnego posrednika (Cloudflare Worker). Wszystko liczy przegladarka - bez ESP.
 var DOM = { lat: 48.3483, lon: 8.0569 };       // Zell am Harmersbach
+var POSREDNIK = 'https://radar-adam.adambryks7.workers.dev';   // Cloudflare Worker - pobiera dane z airplanes.live / adsb.lol / adsb.fi
 var srodek = { lat: DOM.lat, lon: DOM.lon };
 var zasiegKm = 50;
 var samoloty = [];
@@ -88,9 +89,7 @@ function adresy() {
   var nm = Math.min(250, Math.ceil(zasiegKm / 1.852 * 1.1));
   var la = srodek.lat.toFixed(4), lo = srodek.lon.toFixed(4);
   return [
-    { nazwa: 'airplanes.live', url: 'https://api.airplanes.live/v2/point/' + la + '/' + lo + '/' + nm },
-    { nazwa: 'adsb.lol', url: 'https://api.adsb.lol/v2/point/' + la + '/' + lo + '/' + nm },
-    { nazwa: 'adsb.fi',  url: 'https://opendata.adsb.fi/api/v3/lat/' + la + '/lon/' + lo + '/dist/' + nm }
+    { nazwa: 'pośrednik Cloudflare', url: POSREDNIK + '/point/' + la + '/' + lo + '/' + nm }
   ];
 }
 
@@ -108,7 +107,8 @@ function pobierz() {
         var ac = j.ac || j.aircraft || [];
         przetworz(ac);
         var godz = new Date().toLocaleTimeString('de-DE');
-        ustawStatus('✅ ' + samoloty.length + ' samolotów · źródło: ' + lista[i].nazwa + ' · ' + godz, false);
+        if (j.blad) { ustawStatus('❌ ' + j.blad, true); return; }
+        ustawStatus('✅ ' + samoloty.length + ' samolotów · ' + godz, false);
       })
       .catch(function (e) {
         bledy.push(lista[i].nazwa + ': ' + (e.message === 'Failed to fetch' ? 'serwer nie wpuszcza przeglądarki (CORS) albo brak internetu' : e.message));
