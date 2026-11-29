@@ -72,7 +72,7 @@
 </style>
 </head>
 <body>
-<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.11</small></header>
+<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.12</small></header>
 <div class="uk">
   <div class="k"><canvas id="rad" width="800" height="800"></canvas></div>
   <div class="k">
@@ -458,6 +458,12 @@ function zapiszAlarm(){
   alarm.niskoKm = parseInt(document.getElementById('aNiskoKm').value, 10) || 15;
   try { localStorage.setItem('radarAlarm', JSON.stringify(alarm)); } catch (e) {}
   document.getElementById('alarmDlg').close();
+}
+
+// v2.12: na telefonie linki (mapa adsb.fi, Flightradar24) otwieraja sie w TEJ SAMEJ karcie -
+// wtedy strzalka "wstecz" wraca do radaru, zamiast zamykac karte. Na laptopie dalej nowa karta.
+if (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) {
+  ['sMapa', 'sFr'].forEach(id => { const a = document.getElementById(id); if (a) a.removeAttribute('target'); });
 }
 
 opisObrotu();
