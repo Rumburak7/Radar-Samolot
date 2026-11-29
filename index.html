@@ -50,6 +50,18 @@
   dialog button.gl{background:#1f9a6a;border-color:#1f9a6a;font-weight:bold}
   dialog small{color:var(--szary)} .przyciski{display:flex;gap:8px;justify-content:flex-end;margin-top:14px}
   #polacz{display:none}
+  /* v2.11: telefon - strona nie moze byc szersza niz ekran (nic nie "plywa" w lewo i prawo) */
+  html,body{overflow-x:hidden;max-width:100%}
+  .uk>*{min-width:0}
+  @media(max-width:600px){
+    header{padding:10px 10px 4px}
+    .uk{padding:6px 8px 16px;gap:10px}
+    .k{padding:8px}
+    table{font-size:13px} th,td{padding:6px 3px} th{font-size:11px}
+    th:nth-child(5),td:nth-child(5){display:none}   /* kolumna "Kurs" - na telefonie ukryta, jest w szczegolach */
+    .gora{gap:6px} .gora button{padding:6px 9px;font-size:13px}
+    #alarmPas{font-size:14px}
+  }
   #wlasne,#mojeZdj{display:none!important}
   #sTrasa{font-size:15px;margin:-4px 0 8px;color:#ffe08a}
   #alarmPas{display:none;background:#5a1d12;border:1px solid #ff6a3d;color:#fff;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:15px;cursor:pointer}
@@ -60,7 +72,7 @@
 </style>
 </head>
 <body>
-<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.10</small></header>
+<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.11</small></header>
 <div class="uk">
   <div class="k"><canvas id="rad" width="800" height="800"></canvas></div>
   <div class="k">
