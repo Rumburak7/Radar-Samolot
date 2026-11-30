@@ -22,6 +22,8 @@
   th{color:var(--szary);font-weight:600;font-size:13px}
   td a{color:#7cc8ff;text-decoration:none;font-weight:700}
   .kr{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+  .fl{display:inline-block;width:20px;height:15px;margin-right:6px;vertical-align:-2px;border-radius:2px}
+  #sLot .fl{width:32px;height:24px;vertical-align:-3px;margin-right:8px}
   .gora{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:8px}
   .gora a,.gora button{background:#1d3a2b;color:var(--tekst);border:1px solid var(--ramka);border-radius:9px;padding:7px 12px;text-decoration:none;font-size:14px;cursor:pointer}
   #stan{color:var(--szary);font-size:13px}
@@ -72,7 +74,7 @@
 </style>
 </head>
 <body>
-<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.12</small></header>
+<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.13</small></header>
 <div class="uk">
   <div class="k"><canvas id="rad" width="800" height="800"></canvas></div>
   <div class="k">
@@ -228,6 +230,35 @@ const LINIE = {DLH:'Lufthansa',EWG:'Eurowings',CFG:'Condor',TUI:'TUIfly',RYR:'Ry
 const nazwaTypu = (t, s) => TYPY[t] ? TYPY[t] + ' (' + t + ')' : s && s.nazwaDb ? s.nazwaDb + (t ? ' (' + t + ')' : '') : (t || 'typ nieznany');
 // v2.1: gdy dane z radaru nie maja typu albo rejestracji - pytamy baze hexdb.io po numerze nadajnika
 const hexInfo = {};
+// v2.13: flaga kraju rejestracji - z numeru nadajnika (hex ICAO), kazdy kraj ma swoj zakres numerow
+const KRAJE = [
+ ['3C0000','3FFFFF','de'],['380000','3BFFFF','fr'],['400000','43FFFF','gb'],['300000','33FFFF','it'],['340000','37FFFF','es'],
+ ['440000','447FFF','at'],['448000','44FFFF','be'],['450000','457FFF','bg'],['458000','45FFFF','dk'],['460000','467FFF','fi'],
+ ['468000','46FFFF','gr'],['470000','477FFF','hu'],['478000','47FFFF','no'],['480000','487FFF','nl'],['488000','48FFFF','pl'],
+ ['490000','497FFF','pt'],['498000','49FFFF','cz'],['4A0000','4A7FFF','ro'],['4A8000','4AFFFF','se'],['4B0000','4B7FFF','ch'],
+ ['4B8000','4BFFFF','tr'],['4C0000','4C7FFF','rs'],['4C8000','4C83FF','cy'],['4CA000','4CAFFF','ie'],['4CC000','4CCFFF','is'],
+ ['4D0000','4D03FF','lu'],['4D2000','4D23FF','mt'],['4D4000','4D43FF','mc'],['500000','5003FF','sm'],['501000','5013FF','al'],
+ ['501C00','501FFF','hr'],['502C00','502FFF','lv'],['503C00','503FFF','lt'],['504C00','504FFF','md'],['505C00','505FFF','sk'],
+ ['506C00','506FFF','si'],['507C00','507FFF','uz'],['508000','50FFFF','ua'],['510000','5103FF','by'],['511000','5113FF','ee'],
+ ['512000','5123FF','mk'],['513000','5133FF','ba'],['514000','5143FF','ge'],['515000','5153FF','tj'],['516000','5163FF','me'],
+ ['600000','6003FF','am'],['600800','600BFF','az'],['601000','6013FF','kg'],['601800','601BFF','tm'],['683000','6833FF','kz'],
+ ['100000','1FFFFF','ru'],['738000','73FFFF','il'],['710000','717FFF','sa'],['896000','896FFF','ae'],['06A000','06A3FF','qa'],
+ ['010000','017FFF','eg'],['020000','027FFF','ma'],['028000','02FFFF','tn'],['0A0000','0A7FFF','dz'],['008000','00FFFF','za'],
+ ['064000','064FFF','ng'],['040000','040FFF','et'],['04C000','04CFFF','ke'],['740000','747FFF','jo'],['748000','74FFFF','lb'],
+ ['730000','737FFF','ir'],['728000','72FFFF','iq'],['706000','706FFF','kw'],['70C000','70C3FF','om'],['894000','894FFF','bh'],
+ ['700000','700FFF','af'],['770000','777FFF','lk'],['A00000','AFFFFF','us'],['C00000','C3FFFF','ca'],['0D0000','0D7FFF','mx'],
+ ['E40000','E7FFFF','br'],['E00000','E3FFFF','ar'],['E80000','E80FFF','cl'],['780000','7BFFFF','cn'],['840000','87FFFF','jp'],
+ ['718000','71FFFF','kr'],['800000','83FFFF','in'],['760000','767FFF','pk'],['880000','887FFF','th'],['768000','76FFFF','sg'],
+ ['750000','757FFF','my'],['8A0000','8A7FFF','id'],['758000','75FFFF','ph'],['888000','88FFFF','vn'],['899000','8993FF','tw'],
+ ['7C0000','7FFFFF','au'],['C80000','C87FFF','nz']
+].map(([a, b, k]) => [parseInt(a, 16), parseInt(b, 16), k]);
+function kraj(hex){ const n = parseInt(czysta(hex), 16); if (!(n >= 0) || /~/.test(hex)) return '';
+  for (const [a, b, k] of KRAJE) if (n >= a && n <= b) return k; return ''; }
+let nazwyKrajow = null; try { nazwyKrajow = new Intl.DisplayNames(['pl'], { type: 'region' }); } catch (e) {}
+const nazwaKraju = k => { try { return nazwyKrajow ? nazwyKrajow.of(k.toUpperCase()) : k.toUpperCase(); } catch (e) { return k.toUpperCase(); } };
+// obrazek flagi (emoji flag nie dziala na Windows, dlatego male obrazki z flagcdn.com)
+const flaga = (hex, w) => { const k = kraj(hex); return k ? `<img class="fl" src="https://flagcdn.com/${w || 20}x${(w || 20) * 3 / 4}/${k}.png" alt="${k}" title="${esc(nazwaKraju(k))}">` : '<span class="fl"></span>'; };
+
 const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function scal(s){ const i = hexInfo[czysta(s.hex)]; if (i && i.dane){ const d = i.dane;
   if (!s.typ && d.typ) s.typ = d.typ; if (!s.rej && d.rej) s.rej = d.rej; if (d.nazwa) s.nazwaDb = d.nazwa; if (d.wl) s.wl = d.wl; } }
@@ -277,14 +308,14 @@ async function pokazSzczegoly(){
   if (wybrany !== s.hex) return;
   const box = document.getElementById('szcz'); box.style.display = 'flex';
   document.querySelectorAll('tbody tr').forEach(t => t.classList.toggle('wyb', t.dataset.hex === wybrany));
-  document.getElementById('sLot').textContent = s.lot;
+  document.getElementById('sLot').innerHTML = flaga(s.hex, 32) + esc(s.lot);
   document.getElementById('sOp').textContent = [linia(s.lot), nazwaTypu(s.typ, s)].filter(Boolean).join(' · ');
   const st = document.getElementById('sTrasa');
   if (st.dataset.hex !== s.hex){ st.dataset.hex = s.hex; st.textContent = 'szukam trasy…';
     trasa(s).then(t => { if (wybrany !== s.hex) return;
       st.textContent = t ? '🛫 ' + lotnisko(t.skad) + '  →  🛬 ' + lotnisko(t.dokad) : 'trasa nieznana (lot prywatny, wojskowy, ratunkowy albo brak w bazie)'; }); }
   document.getElementById('sDane').innerHTML =
-    `<b>Rejestracja</b><span>${esc(s.rej || '–')}</span>${s.wl ? `<b>Właściciel</b><span>${esc(s.wl)}</span>` : ''}<b>Wysokość</b><span>${s.ziemia ? 'na ziemi' : s.alt.toLocaleString('pl') + ' m'}</span>` +
+    `<b>Rejestracja</b><span>${esc(s.rej || '–')}${kraj(s.hex) ? ' (' + esc(nazwaKraju(kraj(s.hex))) + ')' : ''}</span>${s.wl ? `<b>Właściciel</b><span>${esc(s.wl)}</span>` : ''}<b>Wysokość</b><span>${s.ziemia ? 'na ziemi' : s.alt.toLocaleString('pl') + ' m'}</span>` +
     `<b>Prędkość</b><span>${s.kmh} km/h</span><b>Kurs</b><span>${s.kurs}° ${strona(s.kurs)}</span><b>Odległość</b><span>${s.km.toFixed(1).replace('.', ',')} km</span>`;
   document.getElementById('sFr').href = 'https://www.flightradar24.com/' + encodeURIComponent(s.lot);
   // mapa adsb.fi szuka po numerze nadajnika (hex) - pokazuje kazdy lot, takze policje, wojsko i smiglowce
@@ -340,7 +371,7 @@ async function pobierz(){
     document.getElementById('ile').textContent = dane.samoloty.length + ' samolotów';
     stan.textContent = dane.blad ? '⚠ ' + dane.blad : 'zasięg ' + dane.zasieg + ' km · ' + new Date().toLocaleTimeString('de-DE');
     document.getElementById('lista').innerHTML = dane.samoloty.map(s =>
-      `<tr data-hex="${s.hex}" onclick="wybierz('${s.hex}')"><td><span class="kr" style="background:${kolor(s)}"></span><a>${esc(s.lot)}</a></td>
+      `<tr data-hex="${s.hex}" onclick="wybierz('${s.hex}')"><td><span class="kr" style="background:${kolor(s)}"></span>${flaga(s.hex)}<a>${esc(s.lot)}</a></td>
        <td title="${esc(nazwaTypu(s.typ, s))}">${esc(s.typ || '')}</td><td>${s.ziemia ? 'na ziemi' : s.alt.toLocaleString('pl') + ' m'}</td><td>${s.kmh} km/h</td><td>${s.kurs}° ${strona(s.kurs)}</td><td>${s.km.toFixed(1).replace('.', ',')} km</td></tr>`).join('');
     pokazSzczegoly();
   } catch (e) { stan.textContent = '⚠ brak połączenia z pośrednikiem (internet?)'; }
