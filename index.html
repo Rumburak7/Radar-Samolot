@@ -68,16 +68,17 @@
   #sTrasa{font-size:15px;margin:-4px 0 8px;color:#ffe08a}
   #alarmPas{display:none;background:#5a1d12;border:1px solid #ff6a3d;color:#fff;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:15px;cursor:pointer}
   #alarmPas b{color:#ffd27a}
+  .uiZ{display:inline-flex;align-items:center;gap:4px;align-self:center} .uiZ button{background:#1d3a2b;color:var(--tekst);border:1px solid var(--ramka);border-radius:8px;padding:3px 9px;font-size:13px;font-weight:700;cursor:pointer} #uiZTxt{min-width:38px;text-align:center;font-size:12px;color:var(--szary)}
   #alarmLog{font-size:13px;max-height:180px;overflow:auto;margin-top:8px;color:var(--szary)} #alarmLog div{padding:2px 0;border-bottom:1px solid var(--ramka)}
   dialog .ch{display:block;margin:6px 0;cursor:pointer} dialog .rz2{display:flex;gap:8px;align-items:center;margin:4px 0 0 24px;font-size:13px;color:var(--szary)}
   dialog .rz2 input{width:80px;padding:5px;border-radius:7px;border:1px solid var(--ramka);background:#0b1410;color:var(--tekst)}
 </style>
 </head>
 <body>
-<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.13</small></header>
+<header><h1>🛩 Radar <span>samolotów</span></h1><small>autor Adam Bryks 2026 · v2.14</small><span style="flex:1"></span><span class="uiZ" title="Wielkość napisów i tabeli (radar zostaje bez zmian) - zapamiętuje się w tej przeglądarce"><button onclick="uiZ(-0.05)" title="Mniejsze napisy i tabela">A&minus;</button><span id="uiZTxt">100%</span><button onclick="uiZ(0.05)" title="Większe napisy i tabela">A+</button></span></header>
 <div class="uk">
-  <div class="k"><canvas id="rad" width="800" height="800"></canvas></div>
-  <div class="k">
+  <div class="k" id="kRad"><canvas id="rad" width="800" height="800"></canvas></div>
+  <div class="k" id="kPanel">
     <div class="gora"><b id="ile">–</b><span id="stan"></span><span style="flex:1"></span><button id="obrBtn" onclick="przelaczObrot()"></button><button onclick="otworzAlarm()">🔔 Alarm</button><button onclick="otworzUst()">⚙ Ustawienia</button></div>
     <div id="alarmPas" onclick="kliknijAlarm()"></div>
     <div id="szcz"><div class="fot" id="fot">ładuję zdjęcie…</div><div style="flex:1;min-width:0">
@@ -127,6 +128,15 @@ Dane: airplanes.live / adsb.lol / adsb.fi (przez własnego pośrednika Cloudflar
 </dialog>
 
 <script>
+// v2.14: wielkosc napisow / tabeli / okienek (A- / A+), radar zostaje bez zmian; zapamietane w tej przegladarce
+let UIZ = 1; try { const z = +localStorage.getItem('radarUiZ'); if (z >= 0.5 && z <= 1.5) UIZ = z; } catch (e) {}
+function uiZastosuj() {
+  const z = UIZ === 1 ? '' : String(UIZ);
+  for (const el of document.querySelectorAll('header, #kPanel, footer, dialog')) el.style.zoom = z;
+  const t = document.getElementById('uiZTxt'); if (t) t.textContent = Math.round(UIZ * 100) + '%';
+}
+function uiZ(d) { UIZ = Math.min(1.5, Math.max(0.5, Math.round((UIZ + d) * 20) / 20)); try { localStorage.setItem('radarUiZ', String(UIZ)); } catch (e) {} uiZastosuj(); }
+uiZastosuj();
 const cv = document.getElementById('rad'), cx = cv.getContext('2d');
 let dane = null, czasDanych = 0, kat = 0, wybrany = '', pozycje = [];
 let fotoCache = {}, moje = new Set();
